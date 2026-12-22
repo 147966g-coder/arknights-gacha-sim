@@ -525,7 +525,11 @@ function startResultFlow() {
   app.stage.removeAllListeners()
   sprites_on_stage = []
   if (typeof window.playBagAnimation === 'function') {
-    window.playBagAnimation(result.length, beginReveal)
+    var maxStars = 0
+    for (var i = 0; i < result.length; i++) {
+      if (result[i] && result[i].stars > maxStars) maxStars = result[i].stars
+    }
+    window.playBagAnimation(result.length, beginReveal, maxStars)
   } else {
     showFolder()
   }

@@ -150,6 +150,11 @@
             overflow: hidden;
         }
         #bagOverlay.show { display: flex; }
+        #bagOverlay { --glow: 190, 220, 255; --glow-strong: 120, 160, 210; }
+        #bagOverlay.rarity-6 { --glow: 255, 172, 64; --glow-strong: 255, 96, 0; background: radial-gradient(circle at 50% 44%, #3a2108 0%, #150d05 58%, #040201 100%); }
+        #bagOverlay.rarity-5 { --glow: 255, 226, 140; --glow-strong: 230, 160, 30; background: radial-gradient(circle at 50% 44%, #2c2410 0%, #120e06 58%, #040301 100%); }
+        #bagOverlay.rarity-4 { --glow: 150, 200, 255; --glow-strong: 80, 130, 255; background: radial-gradient(circle at 50% 44%, #12263a 0%, #08121c 58%, #02060a 100%); }
+        #bagOverlay.rarity-3 { --glow: 200, 222, 245; --glow-strong: 130, 165, 205; background: radial-gradient(circle at 50% 44%, #1b2c3e 0%, #0b141e 58%, #05090d 100%); }
         .bag-stage {
             position: relative;
             flex: 1 1 auto;
@@ -168,6 +173,55 @@
         @keyframes bagFloat {
             0%, 100% { transform: translateY(0) translateZ(0); }
             50% { transform: translateY(-7px) translateZ(8px); }
+        }
+        .bag-aura {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: min(112vmin, 580px);
+            height: min(112vmin, 580px);
+            transform: translate(-50%, -50%) scale(.8);
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(var(--glow), .52) 0%, rgba(var(--glow-strong), .24) 38%, rgba(var(--glow-strong), 0) 68%);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+        #bagOverlay.open .bag-aura { animation: auraBurst 1.2s ease-out forwards; }
+        @keyframes auraBurst {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); }
+            25% { opacity: 1; }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.35); }
+        }
+        .bag-embers {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .bag-ember {
+            position: absolute;
+            left: 50%;
+            top: 48%;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(var(--glow), .95);
+            box-shadow: 0 0 10px rgba(var(--glow-strong), .9);
+            opacity: 0;
+        }
+        #bagOverlay.open .bag-ember {
+            animation: emberFly 1.05s ease-out forwards;
+            animation-delay: var(--d);
+        }
+        @keyframes emberFly {
+            0% { opacity: 0; transform: translate(0, 0) scale(.4); }
+            20% { opacity: 1; }
+            100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1); }
+        }
+        .bag-float {
+            z-index: 1;
         }
         .bag {
             position: relative;
@@ -291,8 +345,8 @@
             border-radius: 2px;
             transform-origin: left center;
             transform: translateY(-50%) scaleX(0);
-            background: linear-gradient(90deg, #fff8e2, #ffd35c);
-            box-shadow: 0 0 12px rgba(255, 222, 130, .95);
+            background: linear-gradient(90deg, #fffaf0, rgb(var(--glow)));
+            box-shadow: 0 0 14px rgba(var(--glow), .95);
             opacity: .95;
             pointer-events: none;
         }
@@ -345,7 +399,7 @@
             border-radius: 50%;
             pointer-events: none;
             opacity: 0;
-            background: radial-gradient(closest-side, rgba(255, 250, 230, .98) 0%, rgba(255, 226, 150, .72) 34%, rgba(255, 200, 90, .25) 62%, rgba(255, 200, 90, 0) 78%);
+            background: radial-gradient(closest-side, rgba(255, 255, 250, .98) 0%, rgba(var(--glow), .85) 34%, rgba(var(--glow-strong), .32) 62%, rgba(var(--glow-strong), 0) 78%);
         }
         #bagOverlay.open .bag-light { animation: lightBurst 1s ease-out forwards; }
         @keyframes lightBurst {
@@ -360,6 +414,16 @@
             z-index: 5;
             width: 0;
             height: 0;
+        }
+        #bagOverlay.rarity-6 .bag-card {
+            border-color: rgba(255, 190, 90, .85);
+            box-shadow: 0 0 16px rgba(255, 140, 30, .65), 0 10px 18px rgba(0, 0, 0, .45);
+            background: linear-gradient(135deg, #fffdf4 0%, #ffe6b8 45%, #e8b263 100%);
+        }
+        #bagOverlay.rarity-5 .bag-card {
+            border-color: rgba(255, 224, 130, .8);
+            box-shadow: 0 0 12px rgba(230, 170, 40, .5), 0 10px 18px rgba(0, 0, 0, .45);
+            background: linear-gradient(135deg, #fffdf2 0%, #f7e7b0 45%, #d9b35e 100%);
         }
         .bag-card {
             position: absolute;
@@ -647,6 +711,7 @@
         <div id="loadingMask"><div class="spinner"></div><div id="loadingText">加载卡池中…</div></div>
         <div id="bagOverlay">
             <div class="bag-stage">
+                <div class="bag-aura"></div>
                 <div class="bag-float">
                     <div class="bag" id="bag">
                         <div class="bag-top"></div>
@@ -666,6 +731,7 @@
                     <div class="bag-cards" id="bagCards"></div>
                 </div>
             </div>
+            <div class="bag-embers" id="bagEmbers"></div>
             <div class="bag-prompt" id="bagPrompt">拖动拉链打开寻访包（也可以点一下包）</div>
         </div>
         <div id="rotateHint">建议横屏查看，画面更清楚</div>
@@ -993,10 +1059,31 @@
             bagAnim.cb = null;
             hideBagOverlay();
         }
-        function playBagAnimation(count, onDone) {
+        function playBagAnimation(count, onDone, maxStars) {
             var el = bagElements();
             if (!el.overlay || !el.bag) { if (onDone) onDone(); return; }
             cancelBag();
+            var rarity = Math.max(3, Math.min(6, maxStars || 3));
+            el.overlay.classList.remove('rarity-3', 'rarity-4', 'rarity-5', 'rarity-6');
+            el.overlay.classList.add('rarity-' + rarity);
+            var embers = document.getElementById('bagEmbers');
+            if (embers) {
+                embers.innerHTML = '';
+                var en = rarity >= 6 ? 18 : (rarity === 5 ? 8 : 0);
+                for (var k = 0; k < en; k++) {
+                    var sp = document.createElement('span');
+                    sp.className = 'bag-ember';
+                    var sz = (rarity >= 6 ? 5 + Math.random() * 4 : 4 + Math.random() * 2).toFixed(1);
+                    sp.style.width = sz + 'px';
+                    sp.style.height = sz + 'px';
+                    var ang = Math.random() * Math.PI * 2;
+                    var rad = 90 + Math.random() * 150;
+                    sp.style.setProperty('--x', (Math.cos(ang) * rad).toFixed(1) + 'px');
+                    sp.style.setProperty('--y', (Math.sin(ang) * rad - 40).toFixed(1) + 'px');
+                    sp.style.setProperty('--d', (Math.random() * 0.22).toFixed(2) + 's');
+                    embers.appendChild(sp);
+                }
+            }
             bagAnim.active = true;
             bagAnim.opened = false;
             bagAnim.dragging = false;
