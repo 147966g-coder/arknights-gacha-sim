@@ -1,0 +1,34 @@
+{
+    "resources": [
+        {
+            "name": "basic_ui",
+            "url": "asstes/img/ui/basic.json"
+        },
+        {
+            "name": "folders_ui",
+            "url": "asstes/img/ui/folders.json"
+        },
+        {
+            "name": "single_ui",
+            "url": "asstes/img/ui/single.json"
+        },
+        {
+            "name": "basic_pool_ui",
+            "url": "asstes/img/pools/basic.json"
+        }
+    ],
+    "online_resources": [
+        {
+            "name": "basic_ui",
+            "url": "https://evanchen486.gitee.io/gacha-simulator/asstes/img/ui/basic.json"
+        },
+        {
+            "name": "single_ui",
+            "url": "https://evanchen486.gitee.io/gacha-simulator/asstes/img/ui/single.json"
+        },
+        {
+            "name": "basic_pool_ui",
+            "url": "https://evanchen486.gitee.io/gacha-simulator/asstes/img/pools/basic.json"
+        }
+    ]
+}

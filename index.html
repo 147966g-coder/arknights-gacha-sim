@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>明日方舟寻访模拟器 · 限定池增强版</title>
+    <script src="js/pixi/pixi.min.js"></script>
+    <script src="js/pixi/pixi-spine.js"></script>
+    <script src="js/pixi/pixi-sound.js"></script>
+    <script src="js/pixi/charm.js"></script>
+    <script src="js/pixi/dust.js"></script>
+    <script src="js/vue/vue.min.js"></script>
+    <script src="js/gacha.js"></script>
+    <script src="js/index.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; }
+        body {
+            font-family: 'Notosanshans-Medium', 'Notosanshans', system-ui, sans-serif;
+            background: #04070b;
+            color: #e8eef4;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        @font-face { font-family: 'Notosanshans'; src: url("./asstes/fonts/NotoSansHans-Light.otf") format("opentype"); }
+        @font-face { font-family: 'Notosanshans-Medium'; src: url("./asstes/fonts/NotoSansHans-Medium.otf") format("opentype"); }
+        @font-face { font-family: 'TeYaSong'; src: url("./asstes/fonts/TeYaSong.ttf") format("truetype"); }
+        @font-face { font-family: 'NovecentoWide'; src: url("./asstes/fonts/Novecento wide UltraLight.otf") format("opentype"); }
+
+        #topbar {
+            flex: 0 0 auto;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 10px;
+            background: #0c141d;
+            border-bottom: 1px solid #1d2b39;
+            z-index: 20;
+        }
+        #topbar .brand {
+            font-family: 'TeYaSong', serif;
+            font-size: 16px;
+            color: #ffd35c;
+            white-space: nowrap;
+        }
+        #poolSelect {
+            flex: 1;
+            min-width: 0;
+            height: 30px;
+            padding: 0 8px;
+            background: #13202c;
+            color: #e8eef4;
+            border: 1px solid #2b3f52;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .tbtn {
+            height: 30px;
+            padding: 0 10px;
+            background: #182634;
+            color: #dfe9f2;
+            border: 1px solid #2c4155;
+            border-radius: 6px;
+            font-size: 13px;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .tbtn:active { background: #243a4f; }
+
+        #stageWrap {
+            position: relative;
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #04070b;
+            overflow: hidden;
+        }
+        .app {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .app canvas { display: block; }
+        #rotateHint {
+            display: none;
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 8px;
+            text-align: center;
+            font-size: 12px;
+            color: #9fb3c8;
+            pointer-events: none;
+            text-shadow: 0 1px 3px #000;
+        }
+        #loadingMask {
+            position: absolute;
+            inset: 0;
+            z-index: 12;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: rgba(4, 7, 11, .72);
+            color: #d7e2ec;
+            font-size: 13px;
+        }
+        #loadingMask.show { display: flex; }
+        #loadingMask .spinner {
+            width: 26px;
+            height: 26px;
+            border: 3px solid #2b4158;
+            border-top-color: #ffd35c;
+            border-radius: 50%;
+            animation: ak-spin .8s linear infinite;
+        }
+        @keyframes ak-spin { to { transform: rotate(360deg); } }
+        #skipBtn {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            z-index: 14;
+            display: none;
+            background: rgba(18, 30, 43, .92);
+            border-color: #3b5873;
+            color: #e8f1fa;
+        }
+
+        /* 仿 3D 拉包动画 */
+        #bagOverlay {
+            position: absolute;
+            inset: 0;
+            z-index: 13;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 50% 44%, #1b2c3e 0%, #0b141e 58%, #05090d 100%);
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+        }
+        #bagOverlay.show { display: flex; }
+        .bag-stage {
+            position: relative;
+            flex: 1 1 auto;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 900px;
+        }
+        .bag-float {
+            position: relative;
+            transform-style: preserve-3d;
+            animation: bagFloat 3.2s ease-in-out infinite;
+        }
+        #bagOverlay.open .bag-float { animation: none; }
+        @keyframes bagFloat {
+            0%, 100% { transform: translateY(0) translateZ(0); }
+            50% { transform: translateY(-7px) translateZ(8px); }
+        }
+        .bag {
+            position: relative;
+            width: clamp(170px, 36vmin, 270px);
+            height: clamp(210px, 48vmin, 320px);
+            transform-style: preserve-3d;
+            transform: rotateX(10deg) rotateY(-15deg) rotateZ(-2deg);
+            transition: transform .6s ease;
+            cursor: pointer;
+        }
+        .bag-top {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 0;
+            height: 21%;
+            z-index: 4;
+            border-radius: 30px 30px 8px 8px / 38px 38px 8px 8px;
+            background: linear-gradient(135deg, #ffffff 0%, #edf1f6 34%, #c9d3de 68%, #f2f5f8 100%);
+            box-shadow: inset 0 12px 16px rgba(255, 255, 255, .95), inset 0 -7px 10px rgba(74, 90, 106, .38), 0 8px 16px rgba(0, 0, 0, .28);
+            transform-origin: 50% 100%;
+            transition: transform .65s cubic-bezier(.18, .8, .22, 1);
+        }
+        .bag.open .bag-top {
+            transform: translateY(-34px) rotateX(-46deg) translateZ(14px);
+        }
+        .bag-body {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 19%;
+            bottom: 0;
+            z-index: 3;
+            overflow: hidden;
+            border-radius: 8px 8px 34px 34px / 8px 8px 40px 40px;
+            background: linear-gradient(135deg, #f8fafc 0%, #dde5ed 24%, #b9c5d1 54%, #e8eef4 78%, #a9b6c4 100%);
+            box-shadow: 0 28px 50px rgba(0, 0, 0, .6), inset 12px 14px 24px rgba(255, 255, 255, .85), inset -16px -22px 30px rgba(82, 99, 116, .45);
+        }
+        .bag-body::before {
+            content: '';
+            position: absolute;
+            left: 8%;
+            right: 8%;
+            bottom: 12%;
+            height: 2px;
+            background: repeating-linear-gradient(90deg, rgba(84, 100, 116, .45) 0 6px, transparent 6px 12px);
+        }
+        .bag-body::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 12%;
+            height: 100%;
+            background: linear-gradient(90deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0));
+            pointer-events: none;
+        }
+        .bag-mark {
+            position: absolute;
+            left: 50%;
+            top: 33%;
+            transform: translateX(-50%);
+            font-family: 'NovecentoWide', 'Notosanshans', sans-serif;
+            font-size: clamp(9px, 2.3vmin, 14px);
+            letter-spacing: 2px;
+            color: #2b3642;
+            opacity: .85;
+            white-space: nowrap;
+        }
+        .bag-mark2 {
+            position: absolute;
+            left: 50%;
+            top: 41%;
+            transform: translateX(-50%);
+            font-family: 'NovecentoWide', 'Notosanshans', sans-serif;
+            font-size: clamp(7px, 1.7vmin, 10px);
+            letter-spacing: 3px;
+            color: #3a4856;
+            opacity: .68;
+            white-space: nowrap;
+        }
+        .bag-logo {
+            position: absolute;
+            left: 50%;
+            top: 54%;
+            transform: translateX(-50%);
+            width: clamp(20px, 5vmin, 30px);
+            height: clamp(20px, 5vmin, 30px);
+            border-radius: 7px;
+            background: linear-gradient(135deg, #ffbf58, #e27800);
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, .65), 0 2px 5px rgba(0, 0, 0, .35);
+            opacity: .92;
+        }
+        .bag-zip {
+            position: absolute;
+            left: 8%;
+            right: 8%;
+            top: 19%;
+            height: 26px;
+            transform: translateY(-50%);
+            z-index: 7;
+        }
+        .zip-line {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            height: 9px;
+            transform: translateY(-50%);
+            border-radius: 5px;
+            background: repeating-linear-gradient(90deg, #5b6571 0 5px, #242b33 5px 10px);
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, .35), 0 1px 3px rgba(0, 0, 0, .5);
+        }
+        .zip-gap {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            width: 100%;
+            height: 3px;
+            z-index: 2;
+            border-radius: 2px;
+            transform-origin: left center;
+            transform: translateY(-50%) scaleX(0);
+            background: linear-gradient(90deg, #fff8e2, #ffd35c);
+            box-shadow: 0 0 12px rgba(255, 222, 130, .95);
+            opacity: .95;
+            pointer-events: none;
+        }
+        .zip-slider {
+            position: absolute;
+            top: 50%;
+            left: 12px;
+            width: 30px;
+            height: 38px;
+            transform: translate(-50%, -50%);
+            border-radius: 9px;
+            background: linear-gradient(160deg, #fdfefe 0%, #cbd5df 35%, #8e9aa7 70%, #eef3f7 100%);
+            box-shadow: 0 4px 9px rgba(0, 0, 0, .5), inset 0 1px 2px #fff, inset 0 -2px 4px rgba(70, 85, 100, .5);
+            cursor: grab;
+            z-index: 3;
+            touch-action: none;
+        }
+        .zip-slider::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 12px;
+            height: 18px;
+            transform: translate(-50%, -50%);
+            border-radius: 6px;
+            background: linear-gradient(180deg, #43505e, #1e262f);
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, .25);
+        }
+        .bag-gloss {
+            position: absolute;
+            inset: 0;
+            z-index: 6;
+            border-radius: 30px 30px 34px 34px;
+            pointer-events: none;
+            background: linear-gradient(115deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, 0) 26%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, .22) 100%);
+        }
+        .bag.open .bag-zip {
+            opacity: 0;
+            transition: opacity .25s ease .15s;
+        }
+        .bag-light {
+            position: absolute;
+            left: 50%;
+            top: 21%;
+            z-index: 8;
+            width: 0;
+            height: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0;
+            background: radial-gradient(closest-side, rgba(255, 250, 230, .98) 0%, rgba(255, 226, 150, .72) 34%, rgba(255, 200, 90, .25) 62%, rgba(255, 200, 90, 0) 78%);
+        }
+        #bagOverlay.open .bag-light { animation: lightBurst 1s ease-out forwards; }
+        @keyframes lightBurst {
+            0% { opacity: 0; width: 20px; height: 20px; }
+            25% { opacity: 1; }
+            100% { opacity: 0; width: 620px; height: 620px; }
+        }
+        .bag-cards {
+            position: absolute;
+            left: 50%;
+            top: 21%;
+            z-index: 5;
+            width: 0;
+            height: 0;
+        }
+        .bag-card {
+            position: absolute;
+            left: -24px;
+            top: -34px;
+            width: 48px;
+            height: 68px;
+            border-radius: 6px;
+            border: 1px solid rgba(60, 75, 90, .55);
+            background: linear-gradient(135deg, #fbfdff 0%, #dbe4ec 45%, #b9c6d3 100%);
+            box-shadow: 0 10px 18px rgba(0, 0, 0, .45), inset 0 1px 2px #fff;
+            opacity: 0;
+            transform: translate(0, 0) scale(.4) rotate(0deg);
+        }
+        #bagOverlay.open .bag-card {
+            animation: cardOut .9s cubic-bezier(.14, .72, .24, 1) forwards;
+            animation-delay: calc(var(--i) * 45ms + 100ms);
+        }
+        @keyframes cardOut {
+            0% { opacity: 0; transform: translate(0, 10px) scale(.35) rotate(0deg); }
+            25% { opacity: 1; }
+            100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.05) rotate(var(--rot)); }
+        }
+        .bag-prompt {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 16px;
+            text-align: center;
+            color: #d7e2ec;
+            font-size: 13px;
+            letter-spacing: 1px;
+            opacity: .9;
+            pointer-events: none;
+            animation: promptPulse 1.8s ease-in-out infinite;
+        }
+        #bagOverlay.open .bag-prompt { opacity: 0; animation: none; }
+        @keyframes promptPulse {
+            0%, 100% { opacity: .45; }
+            50% { opacity: 1; }
+        }
+
+        #resultModal {
+            position: fixed;
+            inset: 0;
+            z-index: 55;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            background: rgba(3, 6, 10, .82);
+        }
+        #resultModal.show { display: flex; }
+        #resultBody { overflow: auto; }
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+            gap: 8px;
+            padding: 12px 14px;
+        }
+        .result-item {
+            background: #13202c;
+            border: 1px solid #22384b;
+            border-radius: 8px;
+            padding: 9px 6px;
+            text-align: center;
+        }
+        .result-item .stars { font-size: 12px; letter-spacing: 1px; }
+        .result-item.star6 .stars { color: #ffb347; }
+        .result-item.star5 .stars { color: #e5c3ff; }
+        .result-item.star4 .stars { color: #a9d8ff; }
+        .result-item.star3 .stars { color: #c8d2dc; }
+        .result-item .rname { margin-top: 4px; font-size: 13px; color: #eef4fa; }
+        .result-item .rtag { margin-top: 2px; font-size: 10px; color: #ffd35c; }
+        .result-item .ravatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #0b141c;
+            border: 1px solid #2d4358;
+            display: block;
+            margin: 0 auto 6px;
+        }
+        .result-note { padding: 10px 14px 0; color: #9fb3c8; font-size: 12px; }
+        .pool-stats-line { margin: 3px 0; color: #d7e2ec; font-size: 13px; }
+        .pool-stats-line.minor { margin-top: 6px; color: #93a9bd; font-size: 12px; }
+        .gacha-group { margin-top: 10px; }
+        .gacha-group summary {
+            cursor: pointer;
+            position: relative;
+            padding: 4px 0 4px 14px;
+            color: #ffd35c;
+            font-size: 13px;
+            list-style: none;
+        }
+        .gacha-group summary::-webkit-details-marker { display: none; }
+        .gacha-group summary::before {
+            content: '\25B8';
+            position: absolute;
+            left: 0;
+            color: #8ea5bb;
+        }
+        .gacha-group[open] summary::before { content: '\25BE'; }
+        .gacha-group .gcount { color: #8ea5bb; font-size: 11px; margin-left: 6px; }
+        .avatar-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            margin-top: 6px;
+        }
+        @media (min-width: 560px) {
+            .avatar-grid { grid-template-columns: repeat(8, 1fr); }
+        }
+        .avatar-cell {
+            position: relative;
+            overflow: hidden;
+            border-radius: 6px;
+            aspect-ratio: 1 / 1;
+            background: #13202c;
+        }
+        .avatar-cell img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .avatar-cell.r6 { background: linear-gradient(160deg, #b56a24, #4a2a0e); }
+        .avatar-cell.r5 { background: linear-gradient(160deg, #c9b458, #5a4f1d); }
+        .avatar-cell.r4 { background: linear-gradient(160deg, #6a4b9c, #2a1f44); }
+        .avatar-cell.r3 { background: linear-gradient(160deg, #3d5f7f, #1a2a3a); }
+        .avatar-up {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            padding: 1px 3px;
+            border-radius: 3px;
+            background: rgba(245, 183, 0, .92);
+            color: #1a1408;
+            font-size: 9px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        .avatar-count {
+            position: absolute;
+            right: 2px;
+            bottom: 2px;
+            padding: 2px 4px;
+            border-radius: 4px;
+            background: rgba(8, 12, 18, .82);
+            color: #fff;
+            font-size: 11px;
+            line-height: 1;
+        }
+        @media (min-width: 560px) {
+            .result-grid { grid-template-columns: repeat(5, 1fr); }
+        }
+
+        #statsModal {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            background: rgba(3, 6, 10, .8);
+        }
+        #statsModal.show { display: flex; }
+        .stats-card {
+            width: min(700px, 100%);
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: #0f1822;
+            border: 1px solid #2a3e52;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, .6);
+        }
+        .stats-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            border-bottom: 1px solid #1f2e3d;
+        }
+        .stats-head h2 { font-size: 15px; color: #ffd35c; font-weight: 600; }
+        .stats-head .x {
+            background: none;
+            border: none;
+            color: #9fb3c8;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 2px 6px;
+        }
+        #statsBody {
+            padding: 12px 14px;
+            overflow: auto;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #d7e2ec;
+        }
+        .stat-pool { color: #ffd35c; font-size: 14px; margin-bottom: 8px; }
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .stat-cell {
+            background: #13202c;
+            border: 1px solid #1f3142;
+            border-radius: 8px;
+            padding: 7px 9px;
+        }
+        .stat-cell .k { font-size: 11px; color: #8ea5bb; }
+        .stat-cell .v { font-size: 17px; color: #fff; font-weight: 600; }
+        .stat-cell .s { font-size: 11px; color: #9fb3c8; }
+        .stat-line { margin: 4px 0; color: #c7d5e3; }
+        .stat-line b { color: #fff; }
+        .up-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 4px 0 8px;
+        }
+        .chip {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            border: 1px solid #2d4358;
+            background: #13202c;
+        }
+        .chip.got { border-color: #4c8f67; background: #163123; color: #9be7b7; }
+        .chip.star6 { color: #ffb347; }
+        .chip.star5 { color: #e5c3ff; }
+        .chip.star4 { color: #a9d8ff; }
+        .chip.star3 { color: #c8d2dc; }
+        .rec-wrap { margin-top: 10px; padding-top: 8px; border-top: 1px solid #1e2d3c; }
+        .rec-title { font-size: 12px; color: #8ea5bb; margin-bottom: 5px; }
+        .records { display: flex; flex-wrap: wrap; gap: 5px; }
+        .records .chip { font-size: 11px; padding: 2px 6px; }
+        .stats-foot {
+            padding: 9px 14px;
+            border-top: 1px solid #1f2e3d;
+            display: flex;
+            justify-content: flex-end;
+        }
+        .stats-foot button { background: #3a1d1d; border-color: #6a3131; color: #ffb8b8; }
+        #toast {
+            position: fixed;
+            left: 50%;
+            bottom: 22px;
+            transform: translateX(-50%);
+            max-width: 92vw;
+            padding: 10px 16px;
+            background: #1d2c1f;
+            border: 1px solid #4c8f67;
+            color: #b9f2cd;
+            border-radius: 10px;
+            font-size: 13px;
+            display: none;
+            z-index: 60;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, .5);
+        }
+        @media (max-width: 480px) {
+            #topbar .brand { display: none; }
+            .stat-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="topbar">
+        <div class="brand">明日方舟寻访模拟</div>
+        <select id="poolSelect" title="切换卡池"></select>
+        <button id="btnStats" class="tbtn">统计</button>
+        <button id="btnReset" class="tbtn">重置</button>
+    </div>
+    <div id="stageWrap">
+        <div class="app"></div>
+        <button id="skipBtn" class="tbtn">跳过动画</button>
+        <div id="loadingMask"><div class="spinner"></div><div id="loadingText">加载卡池中…</div></div>
+        <div id="bagOverlay">
+            <div class="bag-stage">
+                <div class="bag-float">
+                    <div class="bag" id="bag">
+                        <div class="bag-top"></div>
+                        <div class="bag-body">
+                            <div class="bag-mark">RHODES ISLAND</div>
+                            <div class="bag-mark2">HEADHUNTING</div>
+                            <div class="bag-logo"></div>
+                        </div>
+                        <div class="bag-zip" id="bagZip">
+                            <div class="zip-line"></div>
+                            <div class="zip-gap" id="zipGap"></div>
+                            <div class="zip-slider" id="zipSlider"></div>
+                        </div>
+                        <div class="bag-gloss"></div>
+                    </div>
+                    <div class="bag-light"></div>
+                    <div class="bag-cards" id="bagCards"></div>
+                </div>
+            </div>
+            <div class="bag-prompt" id="bagPrompt">拖动拉链打开寻访包（也可以点一下包）</div>
+        </div>
+        <div id="rotateHint">建议横屏查看，画面更清楚</div>
+    </div>
+
+    <div id="statsModal">
+        <div class="stats-card">
+            <div class="stats-head">
+                <h2>寻访统计</h2>
+                <button class="x" id="btnCloseStats">✕</button>
+            </div>
+            <div id="statsBody"></div>
+            <div class="stats-foot">
+                <button id="btnReset2" class="tbtn">清空本池统计</button>
+            </div>
+        </div>
+    </div>
+    <div id="toast"></div>
+
+    <div id="resultModal">
+        <div class="stats-card">
+            <div class="stats-head">
+                <h2>寻访结果</h2>
+                <button class="x" id="btnCloseResult">✕</button>
+            </div>
+            <div id="resultBody"></div>
+            <div class="stats-foot">
+                <button id="btnResultContinue" class="tbtn">继续</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function escHtml(s) {
+            return String(s).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+        function getCharName(id) {
+            var c = window.chars_json && window.chars_json.characters[id];
+            return c ? c.name.zh : id;
+        }
+        function currentPoolIndex() {
+            if (!window.pools_json) return -1;
+            for (var i = 0; i < window.pools_json.pools.length; i++) {
+                if (window.pools_json.pools[i].id === window.pool_id) return i;
+            }
+            return -1;
+        }
+        function initToolbar() {
+            var sel = document.getElementById('poolSelect');
+            if (!sel) return;
+            sel.innerHTML = '';
+            window.pools_json.pools.forEach(function (p, i) {
+                var o = document.createElement('option');
+                o.value = String(i);
+                o.textContent = (p.is_limit ? '【限定】' : '') + p.name;
+                sel.appendChild(o);
+            });
+            sel.value = String(currentPoolIndex());
+            sel.addEventListener('change', function () {
+                switchPool(parseInt(this.value, 10));
+            });
+            document.getElementById('btnStats').addEventListener('click', function () {
+                renderStats();
+                document.getElementById('statsModal').classList.add('show');
+            });
+            document.getElementById('btnCloseStats').addEventListener('click', function () {
+                document.getElementById('statsModal').classList.remove('show');
+            });
+            document.getElementById('statsModal').addEventListener('click', function (e) {
+                if (e.target === this) this.classList.remove('show');
+            });
+            document.getElementById('btnReset').addEventListener('click', doReset);
+            document.getElementById('btnReset2').addEventListener('click', doReset);
+        }
+        function syncToolbar() {
+            var sel = document.getElementById('poolSelect');
+            if (sel) sel.value = String(currentPoolIndex());
+        }
+        function doReset() {
+            if (window.first_load || window.__poolLoading || window.__inDraw) {
+                alert('请等待当前动画或加载完成后再重置');
+                return;
+            }
+            if (!confirm('清空当前卡池的统计、保底和寻访契约记录？')) return;
+            resetStatistics();
+            var idx = currentPoolIndex();
+            if (idx >= 0) switchPool(idx);
+            renderStats();
+        }
+        function renderStats() {
+            var box = document.getElementById('statsBody');
+            if (!box || !window.pools_json || !window.chars_json) return;
+            var pool = getPoolById(window.pool_id);
+            if (!pool) return;
+            var pulls = window.gacha_times || 0;
+            var six = window.six_num || 0, five = window.five_num || 0;
+            var four = window.four_num || 0, three = window.three_num || 0;
+            var key = pool.is_limit ? pool.id : 'standard';
+            var pity = (window.pityCounts && window.pityCounts[key]) || 0;
+            var p6 = 0.02;
+            if (pity >= 50) p6 = Math.min(1, (pity - 48) * 0.02);
+            // 统计每个干员获得数量
+            var got = {};
+            (window.gacha_results || []).forEach(function (group) {
+                (group || []).forEach(function (ch) {
+                    if (!ch) return;
+                    got[ch.id] = (got[ch.id] || 0) + 1;
+                });
+            });
+            var up6 = {}, up5 = {};
+            ((pool.rules && pool.rules.six && pool.rules.six.rate_up) || []).forEach(function (u) { up6[u.char_id] = true; });
+            ((pool.rules && pool.rules.five && pool.rules.five.rate_up) || []).forEach(function (u) { up5[u.char_id] = true; });
+            var html = '';
+            html += '<div class="stat-pool">' + escHtml(pool.kind) + ' · ' + escHtml(pool.name) + (pool.is_limit ? '（限定寻访）' : '') + '</div>';
+            html += '<div class="pool-stats-line">累计寻访次数：<b>' + pulls + '</b>（使用的合成玉：' + (pulls * 600) + ' / 源石：' + Math.round(pulls * 600 / 180) + '）</div>';
+            html += '<div class="pool-stats-line">连续未寻访出 6★ 干员次数：<b>' + pity + '</b></div>';
+            var minor = ['当前6★概率 ' + (p6 * 100).toFixed(1) + '%'];
+            if (pool.is_limit) {
+                var contract = (window.contractCounts && window.contractCounts[pool.id]) || 0;
+                minor.push('寻访数据契约 ' + contract + ' / 300');
+            }
+            html += '<div class="pool-stats-line minor">' + minor.join(' · ') + '</div>';
+            function renderGroup(stars, openByDefault) {
+                var ids = Object.keys(got).filter(function (id) {
+                    var c = window.chars_json.characters[id];
+                    return c && c.stars === stars;
+                });
+                if (!ids.length) return '';
+                ids.sort(function (a, b) {
+                    if (got[b] !== got[a]) return got[b] - got[a];
+                    var na = window.chars_json.characters[a].name.zh || '';
+                    var nb = window.chars_json.characters[b].name.zh || '';
+                    return na.localeCompare(nb);
+                });
+                var s = '<details class="gacha-group"' + (openByDefault ? ' open' : '') + '>' +
+                    '<summary>获得的' + stars + '★干员<span class="gcount">' + ids.length + ' 名</span></summary>' +
+                    '<div class="avatar-grid">';
+                ids.forEach(function (id) {
+                    var c = window.chars_json.characters[id];
+                    var cnt = got[id];
+                    var isUp = up6[id] || up5[id];
+                    s += '<div class="avatar-cell r' + stars + '" title="' + escHtml(c.name.zh) + ' ×' + cnt + '">' +
+                        '<img src="./asstes/characters/avatar/' + encodeURIComponent(id) + '.png" alt="' + escHtml(c.name.zh) + '" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
+                        (isUp ? '<span class="avatar-up">UP</span>' : '') +
+                        (cnt > 1 ? '<span class="avatar-count">' + cnt + '</span>' : '') +
+                        '</div>';
+                });
+                s += '</div></details>';
+                return s;
+            }
+            html += renderGroup(6, true) + renderGroup(5, true) + renderGroup(4, false) + renderGroup(3, false);
+            // 限定信息
+            if (pool.is_limit) {
+                var contract = (window.contractCounts && window.contractCounts[pool.id]) || 0;
+                var grant = window.sparkGranted && window.sparkGranted[pool.id];
+                var limName = pool.limited_char && pool.limited_char.length ? getCharName(pool.limited_char[0]) : '';
+                if (grant || limName) {
+                    html += '<div class="pool-stats-line minor">' +
+                        (grant ? '300 抽限定赠送已领取：' + escHtml(limName) : '累计 300 抽额外赠送限定干员：' + escHtml(limName)) + '</div>';
+                }
+            }
+            if (Object.keys(got).length === 0) {
+                html += '<div class="pool-stats-line minor">还没有获得任何干员，去寻访试试吧</div>';
+            }
+            html += '<div class="stat-line" style="margin-top:8px;color:#7f96ab;font-size:11px">数据来源：公开游戏数据 / PRTS；仅作娱乐模拟，请以游戏内实际规则为准</div>';
+            box.innerHTML = html;
+        }
+        function notifySpark() {
+            if (!window.lastSparkGrant) return;
+            var g = window.lastSparkGrant;
+            var name = getCharName(g.char_id);
+            var toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = '累计 ' + g.at + ' 抽：额外获得限定干员「' + name + '」！';
+            toast.style.display = 'block';
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(function () { toast.style.display = 'none'; }, 4500);
+            window.lastSparkGrant = null;
+        }
+        function showLoading(text) {
+            var mask = document.getElementById('loadingMask');
+            var t = document.getElementById('loadingText');
+            if (!mask) return;
+            if (t && text) t.textContent = text;
+            mask.classList.add('show');
+        }
+        function hideLoading() {
+            var mask = document.getElementById('loadingMask');
+            if (mask) mask.classList.remove('show');
+        }
+        function showSkipButton(show) {
+            var b = document.getElementById('skipBtn');
+            if (b) b.style.display = show ? 'block' : 'none';
+        }
+        function showResultModal(results) {
+            var body = document.getElementById('resultBody');
+            var modal = document.getElementById('resultModal');
+            if (!body || !modal) return;
+            results = results || [];
+            var pool = getPoolById(window.pool_id) || { kind: '', name: '', rules: {} };
+            var up6 = {}, up5 = {};
+            ((pool.rules && pool.rules.six && pool.rules.six.rate_up) || []).forEach(function (u) { up6[u.char_id] = true; });
+            ((pool.rules && pool.rules.five && pool.rules.five.rate_up) || []).forEach(function (u) { up5[u.char_id] = true; });
+            var html = '';
+            if (pool.is_limit) {
+                var c = (window.contractCounts && window.contractCounts[pool.id]) || 0;
+                html += '<div class="result-note">' + escHtml(pool.name) + ' · 寻访数据契约 ' + c + ' / 300</div>';
+            }
+            if (window.lastSparkGrant) {
+                html += '<div class="result-note" style="color:#9be7b7">累计 ' + window.lastSparkGrant.at + ' 抽：额外获得限定干员「' + escHtml(getCharName(window.lastSparkGrant.char_id)) + '」</div>';
+            }
+            html += '<div class="result-grid">';
+            results.forEach(function (ch) {
+                if (!ch) return;
+                var isUp = up6[ch.id] || up5[ch.id];
+                html += '<div class="result-item star' + ch.stars + '">' +
+                    '<img class="ravatar" src="./asstes/characters/avatar/' + encodeURIComponent(ch.id || '') + '.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
+                    '<div class="stars">' + '★'.repeat(ch.stars) + '</div>' +
+                    '<div class="rname">' + escHtml(ch.name.zh) + '</div>' +
+                    (isUp ? '<div class="rtag">UP</div>' : '') + '</div>';
+            });
+            html += '</div>';
+            body.innerHTML = html;
+            modal.classList.add('show');
+        }
+        function closeResultModal() {
+            var modal = document.getElementById('resultModal');
+            if (modal) modal.classList.remove('show');
+            window.__inDraw = false;
+            showSkipButton(false);
+            if (typeof safeLoadGachaPage === 'function') safeLoadGachaPage();
+        }
+        document.getElementById('skipBtn').addEventListener('click', function () {
+            if (!window.__inDraw) return;
+            // 让旧动画里所有 c.wait 链条失效，避免继续改舞台
+            window.__epoch = (window.__epoch || 0) + 1;
+            try { if (typeof window.cancelBag === 'function') window.cancelBag(); } catch (e) {}
+            try { if (window.__folderBreathe && window.__folderBreathe.pause) window.__folderBreathe.pause(); } catch (e) {}
+            try {
+                if (window.__app) {
+                    window.__app.stage.children = [];
+                    window.__app.stage.removeAllListeners();
+                }
+            } catch (e) {}
+            showSkipButton(false);
+            showResultModal(window.last_gacha_result || []);
+        });
+        document.getElementById('btnCloseResult').addEventListener('click', closeResultModal);
+        document.getElementById('btnResultContinue').addEventListener('click', closeResultModal);
+        // ---- 仿 3D 拉包动画 ----
+        var bagAnim = { active: false, opened: false, dragging: false, progress: 0, moved: false, timer: null, cb: null };
+        function bagElements() {
+            return {
+                overlay: document.getElementById('bagOverlay'),
+                bag: document.getElementById('bag'),
+                zip: document.getElementById('bagZip'),
+                gap: document.getElementById('zipGap'),
+                slider: document.getElementById('zipSlider'),
+                cards: document.getElementById('bagCards')
+            };
+        }
+        function updateBagZip(p) {
+            var el = bagElements();
+            if (!el.zip || !el.slider) return;
+            p = Math.max(0, Math.min(1, p));
+            bagAnim.progress = p;
+            var w = el.zip.clientWidth || 200;
+            var travel = Math.max(10, w - 36);
+            el.slider.style.left = (18 + p * travel) + 'px';
+            if (el.gap) el.gap.style.transform = 'translateY(-50%) scaleX(' + p + ')';
+        }
+        function bagProgressFromEvent(e) {
+            var el = bagElements();
+            if (!el.zip) return 0;
+            var r = el.zip.getBoundingClientRect();
+            var w = Math.max(1, r.width - 36);
+            return Math.max(0, Math.min(1, (e.clientX - r.left - 18) / w));
+        }
+        function openBagAnim() {
+            if (!bagAnim.active || bagAnim.opened) return;
+            bagAnim.opened = true;
+            bagAnim.dragging = false;
+            updateBagZip(1);
+            var el = bagElements();
+            if (el.bag) el.bag.classList.add('open');
+            if (el.overlay) el.overlay.classList.add('open');
+            clearTimeout(bagAnim.timer);
+            bagAnim.timer = setTimeout(finishBagAnim, 1250);
+        }
+        function autoOpenBag() {
+            if (!bagAnim.active || bagAnim.opened) return;
+            var startP = bagAnim.progress || 0;
+            var t0 = performance.now();
+            var dur = 420 * (1 - startP) + 120;
+            function step(now) {
+                if (!bagAnim.active || bagAnim.opened) return;
+                var k = Math.min(1, (now - t0) / dur);
+                updateBagZip(startP + (1 - startP) * k);
+                if (k < 1) requestAnimationFrame(step);
+                else openBagAnim();
+            }
+            requestAnimationFrame(step);
+        }
+        function finishBagAnim() {
+            if (!bagAnim.active) return;
+            var cb = bagAnim.cb;
+            bagAnim.active = false;
+            bagAnim.cb = null;
+            hideBagOverlay();
+            if (cb) cb();
+        }
+        function hideBagOverlay() {
+            var el = bagElements();
+            clearTimeout(bagAnim.timer);
+            bagAnim.timer = null;
+            if (el.overlay) el.overlay.classList.remove('show', 'open');
+            if (el.bag) el.bag.classList.remove('open');
+        }
+        function cancelBag() {
+            bagAnim.active = false;
+            bagAnim.opened = false;
+            bagAnim.dragging = false;
+            bagAnim.cb = null;
+            hideBagOverlay();
+        }
+        function playBagAnimation(count, onDone) {
+            var el = bagElements();
+            if (!el.overlay || !el.bag) { if (onDone) onDone(); return; }
+            cancelBag();
+            bagAnim.active = true;
+            bagAnim.opened = false;
+            bagAnim.dragging = false;
+            bagAnim.moved = false;
+            bagAnim.progress = 0;
+            bagAnim.cb = onDone;
+            el.overlay.classList.remove('open');
+            el.overlay.classList.add('show');
+            if (el.cards) {
+                el.cards.innerHTML = '';
+                var n = Math.max(1, Math.min(count || 1, 10));
+                for (var i = 0; i < n; i++) {
+                    var c = document.createElement('div');
+                    c.className = 'bag-card';
+                    var mid = (n - 1) / 2;
+                    var spread = n > 1 ? (i - mid) * 36 : 0;
+                    c.style.setProperty('--i', String(i));
+                    c.style.setProperty('--tx', (spread + (Math.random() * 26 - 13)).toFixed(1) + 'px');
+                    c.style.setProperty('--ty', (-125 - Math.random() * 95).toFixed(1) + 'px');
+                    c.style.setProperty('--rot', (spread * 0.32 + (Math.random() * 22 - 11)).toFixed(1) + 'deg');
+                    el.cards.appendChild(c);
+                }
+            }
+            updateBagZip(0);
+        }
+        (function () {
+            var el = bagElements();
+            if (!el.zip) return;
+            el.zip.addEventListener('pointerdown', function (e) {
+                if (!bagAnim.active || bagAnim.opened) return;
+                bagAnim.dragging = true;
+                bagAnim.moved = false;
+                try { el.zip.setPointerCapture(e.pointerId); } catch (_) {}
+                updateBagZip(bagProgressFromEvent(e));
+                e.preventDefault();
+            });
+            window.addEventListener('pointermove', function (e) {
+                if (!bagAnim.dragging || !bagAnim.active || bagAnim.opened) return;
+                bagAnim.moved = true;
+                updateBagZip(bagProgressFromEvent(e));
+                e.preventDefault();
+            });
+            function endDrag() {
+                if (!bagAnim.dragging) return;
+                bagAnim.dragging = false;
+                if (bagAnim.active && !bagAnim.opened && bagAnim.progress >= 0.68) openBagAnim();
+            }
+            window.addEventListener('pointerup', endDrag);
+            window.addEventListener('pointercancel', endDrag);
+            if (el.overlay) {
+                el.overlay.addEventListener('click', function (e) {
+                    if (!bagAnim.active || bagAnim.opened) return;
+                    if (bagAnim.moved) { bagAnim.moved = false; return; }
+                    autoOpenBag();
+                });
+            }
+        })();
+        window.playBagAnimation = playBagAnimation;
+        window.cancelBag = cancelBag;
+        window.hideBag = cancelBag;
+
+        window.initToolbar = initToolbar;
+        window.syncToolbar = syncToolbar;
+        window.renderStats = renderStats;
+        window.notifySpark = notifySpark;
+        window.doReset = doReset;
+        window.showLoading = showLoading;
+        window.hideLoading = hideLoading;
+        window.showSkipButton = showSkipButton;
+        window.showResultModal = showResultModal;
+    </script>
+</body>
+
+</html>

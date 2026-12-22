@@ -1,0 +1,119 @@
+{
+    "preload": {
+        "basic_bg": {
+            "x": 50,
+            "y": 70,
+            "scale_x": 1.5,
+            "scale_y": 1.5
+        }
+    },
+    "position": {
+        "details_box": {
+            "x": 23,
+            "y": 95.5,
+            "scale_x": 0.9,
+            "scale_y": 1
+        },
+        "btn_once": {
+            "x": 73.4,
+            "y": 97.3,
+            "scale_x": 1,
+            "scale_y": 1
+        },
+        "btn_ten_times": {
+            "x": 92.5,
+            "y": 97,
+            "scale_x": 1,
+            "scale_y": 1
+        },
+        "tentimes_up": {
+            "x": 82.7,
+            "y": 76.5,
+            "scale_x": 1,
+            "scale_y": 1
+        },
+        "tentimes_up_text": {
+            "x": 86.6,
+            "y": 79.4,
+            "scale_x": 1,
+            "scale_y": 1
+        },
+        "voucher_once": {
+            "x": 67.5,
+            "y": 89.5,
+            "scale_x": 0.9,
+            "scale_y": 0.9
+        },
+        "voucher_ten_times": {
+            "x": 85.2,
+            "y": 88.9,
+            "scale_x": 1.08,
+            "scale_y": 1.08
+        }
+    },
+    "text": {
+        "txt_once": {
+            "content": "寻访一次",
+            "style": {
+                "fontFamily": "Notosanshans-Medium",
+                "fontSize": 30,
+                "fontWeight": "500",
+                "lineHeight": 30,
+                "fill": "0x111111"
+            },
+            "position": {
+                "x": 73,
+                "y": 98,
+                "scale_x": 1,
+                "scale_y": 1
+            }
+        },
+        "txt_ten_times": {
+            "content": "寻访十次",
+            "style": {
+                "fontFamily": "Notosanshans-Medium",
+                "fontSize": 30,
+                "lineHeight": 30,
+                "fill": "0x111111"
+            },
+            "position": {
+                "x": 91.5,
+                "y": 98,
+                "scale_x": 1,
+                "scale_y": 1
+            }
+        },
+        "txt_voucher_once": {
+            "content": "x1",
+            "style": {
+                "fontFamily": "Notosanshans-Medium",
+                "fontSize": 22,
+                "fontWeight": "500",
+                "lineHeight": 30,
+                "fill": "0xffffff"
+            },
+            "position": {
+                "x": 71.5,
+                "y": 89.5,
+                "scale_x": 1,
+                "scale_y": 1
+            }
+        },
+        "txt_voucher_ten_times": {
+            "content": "x1",
+            "style": {
+                "fontFamily": "Notosanshans-Medium",
+                "fontSize": 22,
+                "fontWeight": "500",
+                "lineHeight": 30,
+                "fill": "0xffffff"
+            },
+            "position": {
+                "x": 89.3,
+                "y": 89.5,
+                "scale_x": 1,
+                "scale_y": 1
+            }
+        }
+    }
+}
